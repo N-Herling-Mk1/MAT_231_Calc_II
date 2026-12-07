@@ -13,7 +13,9 @@
 
 Static study site for MAT 231 (Calculus II, Pima CC, Fall 2026). It is organized by chapter: the home page lists the chapters, and each chapter has its own hub with the lecture slides as handed out, a quiz built from every deck, problem sets with worked solutions, the WebAssign homework with **blind / answers / work** views, and a search page that finds problems, quiz questions and slide pages by keyword or tag. It is plain HTML, CSS and JavaScript with no build step, and it works opened straight from disk (`file://`) or served by GitHub Pages. The theme is TRON light: a white field, Orbitron and Share Tech Mono type, and cyan, violet, green and amber accents.
 
-The course covers Stewart Chapters 6, 7, 8, 10 and 11; each has a button in the top bar. Chapter 11 (Sequences & Series) is loaded: 9 slide decks, 1 problem set, 2 handouts, 2 class quizzes, 9 homework sets (131 problems), and 12 quizzes (232 questions). Chapters 6, 7, 8 and 10 have their hub pages and textbook section lists in place and fill in as the course covers them. The **Outline** button opens the textbook's full chapter / section list (Stewart, *Calculus*, 9th ed.) with page numbers, the course chapters highlighted and linked.
+The course covers Stewart Chapters 6, 7, 8, 10 and 11; each has a button in the top bar. Chapter 11 (Sequences & Series) is loaded: 9 slide decks, 1 problem set, 2 handouts, 2 class quizzes, 9 homework sets (131 problems), and 12 quizzes (232 questions). Chapter 6 (Applications of Integration) has its homework: 5 sets, 6.1–6.5 (66 problems). Chapters 7, 8 and 10 have their hub pages and textbook section lists in place and fill in as the course covers them.
+
+Chapter numbers follow the course and WebAssign (Early Transcendentals): Ch. 6 is Applications of Integration. The outline was transcribed from the edition where that chapter is Ch. 5, so `chapters.js` maps it with `book: 5` and the hubs show its sections as 6.1–6.5. The **Outline** button opens the textbook's full chapter / section list (Stewart, *Calculus*, 9th ed.) with page numbers, the course chapters highlighted and linked.
 
 ## Layout
 
@@ -29,12 +31,16 @@ outline.html                Stewart table of contents (all chapters, page number
 search.html                 keyword + tag search over every chapter; filters for chapter, section and type
 viewer.html                 viewer.html?d=11-8&v=ans#page=4 — PDF viewer for every chapter: deck picker grouped by
                             chapter, Blank/Answers toggle, Problems/Solutions toggle for problem sets, page deep links
-ch6/ ch7/ ch8/ ch10/        hub pages for the course chapters not loaded yet (same page as ch11/index.html, data-ch differs)
+ch6/                        Chapter 6 — Applications of Integration (homework so far)
+  index.html                chapter hub (same page as ch11/index.html, data-ch differs)
+  hw/hw-6-N/                6.1–6.5: index.html + data.js + notes.js + img/ (pN_.png = WebAssign screenshot,
+                            pN_fig.png = clean figure: option graphs numbered 1–4, selections and feedback removed)
+ch7/ ch8/ ch10/             hub pages for the course chapters not loaded yet
 ch11/                       Chapter 11 — Sequences & Series
   index.html                chapter hub: four columns (slide quizzes | slides | homework | review, problem sets & handouts)
   slides/                   the instructor's PDFs, as is (11.8 and 11.9 also have *_answers.pdf), plus problem sets
   slides/src/               LaTeX sources of the problem sets
-  hw/hw-11-N/               index.html (same page for every set) + data.js + img/ (original WebAssign screenshots)
+  hw/hw-11-N/               index.html (same page for every set) + data.js + img/ (original WebAssign screenshots); notes.js optional
   quizzes/quiz-11-N/        one quiz per deck: index.html + data.js
   quizzes/quiz-tests-guide/ quiz from the "Which Convergence Test Should I Use?" handout
   quizzes/review-quiz-3-3/  practice version of class Quiz 3.3
@@ -55,7 +61,7 @@ assets/
   js/quiz-engine.js         quiz renderer + grader (from the CHEM 181 hub; adds tags, slide-page links, typed expressions)
   vendor/katex/             KaTeX 0.16 + auto-render (MIT), bundled for offline use
   vendor/fonts/             Orbitron + Share Tech Mono (SIL OFL)
-tools/                      page templates (chapter hub, homework, quiz), authoring helpers, the two generators,
+tools/                      page templates (chapter hub, homework, quiz, homework notes), authoring helpers, the two generators,
                             and make_smart_zip.py (skeleton zip for chat uploads, below)
 hw/ quizzes/ slides/        STALE: copies of Ch. 11 from before the chapter layout. Nothing links to them; safe to delete
 ```
@@ -73,6 +79,13 @@ A problem set is a PDF built from a deck: every problem from the slides with rep
 - Multiple-choice parts list all the options; the keyed option lights up when the part is shown.
 - **✓ Got it / ↻ Review** marks each problem; the side map colors them, and **Show Review only** filters the page down to the flagged ones. Marks are saved per set in `localStorage`.
 - `#p12` at the end of the URL jumps to problem 12 (the search page uses this).
+- **Navigation row** (second line of the top bar, built by the engine, so every set has it without editing its `index.html`): **◀ Set / Set ▶** and a picker of every homework set in every chapter (from `manifest.js`); **◀ Problem 3 · 3 / 15 ▶**; **List / One** — One shows a single problem at a time and, on the last problem, offers *End of set → next set*. The List / One choice is remembered across sets.
+- **Keys:** `←` `→` previous / next problem · `[` `]` previous / next set · `o` List / One · `b` `a` `w` Blind / Answers / Work for the current problem · `n` notes shown / hidden · `e` edit the current problem's note (`Ctrl+Enter` saves, `Esc` closes).
+- **Notes:** `✎ Note` on a problem opens an editor; text is plain text with `$…$` math, a blank line starts a new paragraph. Notes typed on the page are drafts kept in this browser (marked *draft*). **Export notes.js** (side panel) downloads `notes.js` — the file's notes plus your drafts — to save next to that set's `data.js` and commit; drafts that match the file are cleared on the next load. **Notes: shown / hidden** toggles them on every set. Format:
+  ```js
+  window.HW_NOTES = { id: "mat231-hw-6-2", notes: { "3": String.raw`Washer: $R_{out} = 1 - x^2$.` } };
+  ```
+  `notes.js` is optional (template: `tools/hw_notes_template.js`); a set without one works as before.
 
 ## Quizzes
 
@@ -88,12 +101,12 @@ Tags are added by hand: `tags: [...]` on every homework problem and quiz questio
 
 ## Adding a chapter
 
-Chapters 6, 7, 8 and 10 are already registered and have hub pages, so for those skip steps 1–2 and start at step 3 (folder `ch7/` etc.).
+Chapters 6, 7, 8 and 10 are already registered and have hub pages, so for those skip steps 1–2 and start at step 3 (folder `ch7/` etc.). Ch. 6 already has its homework.
 
 1. **Register it:** add `{ ch: 12, dir: "ch12", title: "…", sections: "…", exam: "…", blurb: "…" }` to `CHAPTERS` in `assets/js/chapters.js`.
 2. **Hub page:** make `ch12/` and copy `tools/chapter_page_template.html` to `ch12/index.html`, changing `data-ch="11"` to `data-ch="12"`.
 3. **Slides:** copy the PDFs into `ch12/slides/`, add entries with `ch: 12` to `SLIDE_DECKS` in `assets/js/slides.js`, then run `python3 tools/extract_slide_text.py` (needs poppler's `pdftotext`).
-4. **Homework:** make `ch12/hw/hw-12-N/`, copy `tools/hw_page_template.html` to `index.html`, put the screenshots in `img/`, and write `data.js` (schema at the top of `assets/js/hw-engine.js`; `ch11/hw/hw-11-4/data.js` shows multiple-choice parts).
+4. **Homework:** make `ch12/hw/hw-12-N/`, copy `tools/hw_page_template.html` to `index.html`, put the screenshots in `img/`, and write `data.js` (schema at the top of `assets/js/hw-engine.js`; `ch11/hw/hw-11-4/data.js` shows multiple-choice parts, `ch6/hw/hw-6-2/data.js` shows numbered option graphs with `fig: [{ img, alt, wide: true }]`). Optionally copy `tools/hw_notes_template.js` to `notes.js` and set its `id`.
 5. **Quizzes:** make `ch12/quizzes/quiz-12-N/`, copy `tools/quiz_page_template.html` to `index.html`, and write `data.js` starting with the helper block in `tools/quiz_helpers.txt` (`mc`, `multi`, `num`).
 6. Run `node tools/build_manifest.js` to refresh the cards and the search index list.
 

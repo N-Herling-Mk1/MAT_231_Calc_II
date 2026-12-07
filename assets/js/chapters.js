@@ -8,10 +8,13 @@
    To add a chapter: add an entry here, create <dir>/ from tools/chapter_page_template.html (set data-ch),
    add its PDFs to slides.js with ch: N, then run node tools/build_manifest.js and python3 tools/extract_slide_text.py.
    A chapter with no slides, homework or quizzes yet still gets its top-nav button, home card and hub page (marked "not loaded yet");
-   its section list comes from assets/js/outline.js (the Stewart table of contents). */
+   its section list comes from assets/js/outline.js (the Stewart table of contents).
+   book: the chapter's number in outline.js when it differs from the course number. The course and WebAssign use the
+   Early Transcendentals numbering (Ch. 6 = Applications of Integration); outline.js was transcribed from the edition where
+   that chapter is Ch. 5, so ch: 6 maps to book: 5 and its sections 5.1–5.5 show as 6.1–6.5. */
 window.CHAPTERS = [
-  { ch: 6, dir: "ch6", title: "Inverse Functions", sections: "6.1 – 6.8", exam: "",
-    blurb: "Inverse functions and their derivatives, exponentials and logarithms, growth and decay, inverse trig and hyperbolic functions, l'Hospital's Rule." },
+  { ch: 6, book: 5, dir: "ch6", title: "Applications of Integration", sections: "6.1 – 6.5", exam: "",
+    blurb: "Areas between curves, volumes by disks and washers, volumes by cylindrical shells, work, and the average value of a function." },
   { ch: 7, dir: "ch7", title: "Techniques of Integration", sections: "7.1 – 7.8", exam: "",
     blurb: "Integration by parts, trigonometric integrals and substitution, partial fractions, strategy, approximate and improper integrals." },
   { ch: 8, dir: "ch8", title: "Further Applications of Integration", sections: "8.1 – 8.5", exam: "",

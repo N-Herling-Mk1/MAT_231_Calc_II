@@ -352,3 +352,45 @@ table.tbl th { background: #f1f7f9; }
 /* GitHub mark on the Repo button (top right) */
 .topnav-repo { display: inline-flex; align-items: center; gap: 8px; }
 .topnav-repo .gh-mark { flex: none; display: block; }
+
+/* ---- homework navigation row + notes (assets/js/hw-engine.js) ---- */
+.hw-top .row.hw-nav { padding-top: 0; gap: 12px; font-size: 13px; }
+.hw-nav .navgrp { display: inline-flex; align-items: center; gap: 6px; padding-right: 12px; border-right: 1px solid var(--line-2); }
+.hw-nav .navgrp:last-of-type { border-right: 0; }
+.hw-nav select { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid #b9d3dc; background: #fff; color: var(--ink); max-width: 340px; }
+.hw-nav .pcount { font-family: var(--mono); font-size: 13px; color: var(--ink-2); min-width: 150px; text-align: center; }
+.hw-nav .tbtn:disabled { opacity: .4; cursor: default; background: #fff; border-color: #b9d3dc; }
+.hw-nav .nextset { border-color: var(--green); color: var(--green-ink); background: var(--green-wash); }
+.hw-nav .keys { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--muted); cursor: help; }
+.prob { scroll-margin-top: calc(var(--hw-top-h, 78px) + 8px); }
+.hw-side { top: calc(var(--hw-top-h, 78px) + 14px); max-height: calc(100vh - var(--hw-top-h, 78px) - 30px); }
+.prob.cur .prob-head { background: var(--cyan-wash); }
+.hidden-by-one { display: none; }
+.pmap a.cur { outline: 2px solid var(--cyan); outline-offset: -2px; }
+.pmap a.has-note { position: relative; }
+.pmap a.has-note::after { content: ""; position: absolute; top: 2px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--violet); }
+.note-btn.has { border-color: #c9a8ff; color: var(--violet-ink); }
+.note { margin-top: 12px; padding: 8px 12px; border-left: 3px solid var(--violet); background: #f8f3ff; font-size: 14.5px; }
+.note p { margin: 0 0 6px; }
+.note p:last-child { margin-bottom: 0; }
+.note-k { font-family: var(--mono); font-size: 11.5px; color: var(--violet-ink); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
+.note-edit { margin-left: auto; border: 0; background: none; color: var(--violet-ink); font-family: var(--mono); font-size: 11.5px; cursor: pointer; text-transform: none; letter-spacing: 0; }
+.note-edit:hover { text-decoration: underline; }
+.note .draft, .notes-box .draft { font-family: var(--mono); font-size: 10.5px; color: var(--amber-ink); background: var(--amber-wash); border: 1px solid #e2bf6a; padding: 0 5px; text-transform: none; letter-spacing: 0; }
+.note.editing textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-size: 13.5px; line-height: 1.45; padding: 8px; border: 1px solid #c9a8ff; background: #fff; resize: vertical; }
+.note-btns { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.note-hint { font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin: 6px 0 0; }
+.notes-box { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line-2); }
+.notes-box code { font-family: var(--mono); }
+.flashmsg { color: var(--green-ink); }
+/* option figures with numbered badges (Graph 1, 2, …) */
+.prob .fig img.wide { max-width: min(100%, 980px); }
+@media (max-width: 1000px) { .hw-nav .keys { display: none; } .hw-nav .navgrp { border-right: 0; padding-right: 0; } }
+.added { display: inline-block; margin-left: 6px; font-family: var(--mono); font-size: 11px; color: var(--violet-ink); border: 1px dashed #c9a8ff; padding: 0 5px; }
+.src-note { font-family: var(--mono); font-size: 11.5px; color: var(--amber-ink); }
+@media (max-width: 700px) {
+  .hw-top { position: static; }                       /* two wrapped rows would cover half a phone screen */
+  .hw-nav .navgrp { flex-wrap: wrap; }
+  .hw-nav select { max-width: 56vw; }
+  .hw-nav .pcount { min-width: 0; }
+}

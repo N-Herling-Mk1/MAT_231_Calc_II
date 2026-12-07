@@ -238,7 +238,20 @@ window.STEWART_OUTLINE = {
 };
 
 /* lookups used by the home page, chapter hubs and outline.html */
+/* Lookups by COURSE chapter number (assets/js/chapters.js). A course chapter with book: B reads textbook chapter B here
+   and shows its section numbers in course numbering (Ch. 6 → book Ch. 5, so 5.1 shows as 6.1). */
 window.OUTLINE = {
-  chapter: (n) => window.STEWART_OUTLINE.chapters.find((c) => String(c.ch) === String(n)),
+  bookCh: (n) => { const c = (window.CHAPTERS || []).find((x) => String(x.ch) === String(n)); return c && c.book !== undefined ? c.book : n; },
+  raw: (b) => window.STEWART_OUTLINE.chapters.find((c) => String(c.ch) === String(b)),
+  chapter: (n) => {
+    const b = window.OUTLINE.bookCh(n), c = window.OUTLINE.raw(b);
+    if (!c || String(b) === String(n)) return c;
+    const re = new RegExp("^" + b + "\\.");
+    return Object.assign({}, c, {
+      ch: n, bookCh: b,
+      items: c.items.map((it) => (it[0] === "s" ? [it[0], it[1].replace(re, n + "."), it[2], it[3]] : it)),
+      subtitle: `Textbook Ch. ${b}${c.subtitle ? " · " + c.subtitle : ""} — numbered ${n}.x in the course and WebAssign`,
+    });
+  },
   sections: (n) => { const c = window.OUTLINE.chapter(n); return c ? c.items.filter((it) => it[0] === "s").map((it) => ({ num: it[1], title: it[2], page: it[3] })) : []; },
 };
