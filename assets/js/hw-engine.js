@@ -11,6 +11,16 @@
  *   page's chapter — section number, title, problem count, and a got-it / review bar read from that set's saved marks.
  *   The current set is highlighted. The strip scrolls away; the top bar below it stays pinned.
  *
+ * Pages outside the homework sets (e.g. review/final/): give HW.root (path to the site root) and HW.sections =
+ *   [{ n: 1, title, secs: "7.1", first, last }] — the tile strip then shows those sections (click = jump to the first
+ *   problem, the tile under the current problem lights up, bars count Got it / Review per section), the set picker
+ *   shows this page as its own entry, and problems without screenshots (no src) get no Screenshot buttons.
+ *
+ * In-place switching: tiles, ◀ Set / Set ▶, the set picker, [ ] and "End of set" do not reload the page. The engine
+ *   loads the target set's data.js, moves the URL there with history.pushState (so img/ and notes.js resolve against
+ *   the new set, and Back / Forward work), and re-mounts the set below the tile strip, which is built once and stays.
+ *   If any of that is unavailable (e.g. pushState refused), it falls back to a normal page load.
+ *
  * Navigation bar (second row of the top bar, built here, so every set gets it without editing its index.html):
  *   ◀ set ▶ + a picker of every homework set in every chapter (from assets/js/manifest.js)
  *   ◀ Problem 3 / 15 ▶, and a List / One switch (One = one problem on screen at a time)
@@ -32,9 +42,33 @@
  */
 (function () {
   "use strict";
-  const HW = window.HW;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  function loadScript(src, done) {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = () => done(true, s);
+    s.onerror = () => done(false, s);
+    document.head.appendChild(s);
+  }
+  // head links (CSS, favicon) were written relative to this page; pin them to absolute URLs before any pushState
+  document.querySelectorAll("head link[href]").forEach((l) => { l.href = l.href; });
+  // the page's own top bar and main area before any set is mounted; each re-mount starts from fresh copies
+  const PRISTINE = { top: $(".hw-top").cloneNode(true), main: $("main.hw-layout").cloneNode(true) };
+  const ROOT = (window.HW && window.HW.root) || "../../../";
+  // section tiles: built once, kept across set switches (filled from manifest.js by wireSets)
+  const tiles = document.createElement("nav");
+  tiles.className = "sec-tiles";
+  tiles.setAttribute("aria-label", "Homework sections in this chapter");
+  tiles.hidden = true;
+  document.body.insertBefore(tiles, $(".hw-top"));
+  let current = null;                            // { id, destroy } of the mounted set
+  let switching = 0;                             // token: only the latest requested switch wins
+
+  function mount(HW) {
+  let dead = false;
+  const offs = [];                               // window / document listeners, removed on unmount
+  const on = (t, e, f, o) => { t.addEventListener(e, f, o); offs.push([t, e, f, o]); };
   const KEY = "hw-state:" + HW.id;
   const NKEY = "hw-notes:" + HW.id;               // note drafts for this set
   const UKEY = "hw-ui";                          // view settings shared by every set (List / One, notes shown)
@@ -68,17 +102,10 @@
       });
     } catch (e) {}
   }
-  function loadScript(src, done) {
-    const s = document.createElement("script");
-    s.src = src;
-    s.onload = () => done(true);
-    s.onerror = () => done(false);
-    document.head.appendChild(s);
-  }
-
   // ---------------- top bar ----------------
-  document.title = `${HW.sec} ${HW.title} · Homework · MAT 231`;
-  $("#hw-title").textContent = `HW ${HW.sec} · ${HW.title}`;
+  // HW.heading / HW.source: pages that are not WebAssign homework (e.g. the final review) name themselves
+  document.title = HW.heading ? `${HW.heading} · MAT 231` : `${HW.sec} ${HW.title} · Homework · MAT 231`;
+  $("#hw-title").textContent = HW.heading || `HW ${HW.sec} · ${HW.title}`;
   if (HW.deck) { const a = $("#deck-link"); a.href = `${root}viewer.html?d=${HW.deck}`; a.hidden = false; a.textContent = `${HW.sec} slides ↗`; }
   if (HW.quiz) { const a = $("#quiz-link"); a.href = chRoot + HW.quiz; a.hidden = false; }
   const seg = $("#mode");
@@ -89,6 +116,8 @@
     b.addEventListener("click", () => { st.mode = k; st.per = {}; st.rev = {}; save(); renderAll(); });
     seg.appendChild(b);
   });
+  const hasShots = HW.problems.some((p) => p.src && p.src.length);
+  if (!hasShots) $("#btn-shots").hidden = true;
   $("#btn-shots").addEventListener("click", () => {
     const anyOff = HW.problems.some((p) => !st.shots[p.n]);
     HW.problems.forEach((p) => { st.shots[p.n] = anyOff; });
@@ -127,21 +156,15 @@
     </span>
     <span class="keys" title="← → problem · [ ] set · o List/One · b a w mode · n notes · e edit note">keys: ← → [ ] o b a w n e</span>`;
   $(".hw-top").appendChild(nav);
-  // section tiles for this chapter (filled in by wireSets once manifest.js has loaded)
-  const tiles = document.createElement("nav");
-  tiles.className = "sec-tiles";
-  tiles.setAttribute("aria-label", "Homework sections in this chapter");
-  tiles.hidden = true;
-  document.body.insertBefore(tiles, $(".hw-top"));
   const setHeaderH = () => { const t = $(".hw-top"); document.documentElement.style.setProperty("--hw-top-h", (getComputedStyle(t).position === "sticky" ? t.offsetHeight : 0) + "px"); };
   setHeaderH();
-  window.addEventListener("resize", setHeaderH);
+  on(window, "resize", setHeaderH);
 
   // ---------------- intro ----------------
   const nParts = HW.problems.reduce((t, p) => t + partsOf(p).length, 0);
-  $("#hw-intro").innerHTML = `<p><strong>MAT 231 · WebAssign ${HW.sec}</strong> · ${HW.problems.length} problems · ${nParts} answer slots.</p>
+  $("#hw-intro").innerHTML = `<p><strong>MAT 231 · ${HW.source || "WebAssign " + HW.sec}</strong> · ${HW.problems.length} problems · ${nParts} answer slots.</p>
     <p><b>Blind</b> hides every answer (click a blank to reveal that one part), <b>Answers</b> shows the final answers, <b>Work</b> adds the worked solution. The buttons on each problem override the page mode for that problem.
-    <b>Screenshot</b> shows the original WebAssign capture, which includes the graded submission. Mark each problem <b>Got it</b> or <b>Review</b>; the filter shows only the Review ones.</p>
+    ${hasShots ? "<b>Screenshot</b> shows the original WebAssign capture, which includes the graded submission. " : ""}Mark each problem <b>Got it</b> or <b>Review</b>; the filter shows only the Review ones.</p>
     <p><b>◀ ▶</b> (or the arrow keys) step through the problems; <b>One</b> shows a single problem at a time. <b>◀ Set / Set ▶</b> (or <b>[ ]</b>) move between homework sets. <b>✎ Note</b> on a problem adds your own note.</p>
     ${HW.intro ? `<p>${HW.intro}</p>` : ""}`;
 
@@ -215,7 +238,7 @@
     const hasNote = !!noteOf(p.n);
     let h = `<div class="prob-head"><h2>Problem ${p.n}</h2><span class="tags">${tags}</span>
       <span class="ctl"><span class="seg small">${modeBtns}</span>
-      <button type="button" class="tbtn small${st.shots[p.n] ? " on" : ""}" data-act="shots" title="Original WebAssign screenshot (shows the graded submission)">Screenshot</button>
+      ${p.src && p.src.length ? `<button type="button" class="tbtn small${st.shots[p.n] ? " on" : ""}" data-act="shots" title="Original WebAssign screenshot (shows the graded submission)">Screenshot</button>` : ""}
       <button type="button" class="tbtn small note-btn${hasNote ? " has" : ""}" data-act="note" title="${hasNote ? "Edit your note" : "Add a note"}  (e)">✎ Note${hasNote && !ui.notes ? " •" : ""}</button>
       <button type="button" class="tbtn small mark-ok${mark === "ok" ? " on" : ""}" data-act="ok" title="Mark as understood">✓ Got it</button>
       <button type="button" class="tbtn small mark-rv${mark === "review" ? " on" : ""}" data-act="review" title="Flag for review">↻ Review</button></span></div>`;
@@ -240,7 +263,7 @@
     h += `</div>`;
     if (mode === "work" && p.parts && p.w) h += `<div class="work"><span class="k">Work</span>${p.w}</div>`;
     h += notesPanel(p);
-    if (st.shots[p.n]) {
+    if (st.shots[p.n] && p.src && p.src.length) {
       h += `<div class="shots"><div class="warn">Original WebAssign screenshot${p.src.length > 1 ? "s" : ""} — shows the graded submission.</div>${p.src.map((f) => `<img src="img/${f}" alt="WebAssign screenshot ${f}" loading="lazy">`).join("")}</div>`;
     }
     h += `</div>`;
@@ -325,9 +348,9 @@
   // scroll tracker leaves `cur` alone and each image load re-aligns the card; any scrolling by the user unpins.
   let pinned = null;
   const unpin = () => { pinned = null; };
-  ["wheel", "touchstart", "mousedown"].forEach((e) => window.addEventListener(e, unpin, { passive: true }));
-  document.addEventListener("keydown", (e) => { if (["PageUp", "PageDown", "Home", "End", " ", "ArrowUp", "ArrowDown"].includes(e.key)) unpin(); }, true);
-  document.addEventListener("load", (e) => { if (e.target.tagName === "IMG" && pinned !== null && ui.view === "list" && cards[pinned]) cards[pinned].scrollIntoView({ block: "start" }); }, true);
+  ["wheel", "touchstart", "mousedown"].forEach((e) => on(window, e, unpin, { passive: true }));
+  on(document, "keydown", (e) => { if (["PageUp", "PageDown", "Home", "End", " ", "ArrowUp", "ArrowDown"].includes(e.key)) unpin(); }, true);
+  on(document, "load", (e) => { if (e.target.tagName === "IMG" && pinned !== null && ui.view === "list" && cards[pinned]) cards[pinned].scrollIntoView({ block: "start" }); }, true);
   function go(n, scroll) {
     if (!byN[n]) return;
     if (st.filter === "review" && st.marks[n] !== "review") { st.filter = "all"; save(); }
@@ -361,7 +384,7 @@
 
   // List view: the current problem follows the scroll (first card whose bottom is below the top bar)
   let ticking = false;
-  window.addEventListener("scroll", () => {
+  on(window, "scroll", () => {
     if (ticking || ui.view !== "list" || pinned !== null) return;
     ticking = true;
     requestAnimationFrame(() => {
@@ -380,6 +403,7 @@
   // got-it / review counts on each section tile, from each set's saved marks (this set: live state)
   function refreshTiles() {
     if (tiles.hidden) return;
+    if (HW.sections) { if (tiles.querySelector(".sec-topic")) refreshSectionTiles(); return; }
     [...tiles.querySelectorAll(".sec-tile")].forEach((t) => {
       let marks = {};
       if (t.dataset.id === HW.id) marks = st.marks;
@@ -397,6 +421,7 @@
   let prevSet = null, nextSet = null;
   function wireSets() {
     const M = window.MANIFEST, CHS = window.CHAPTERS || [];
+    if (dead) return;
     if (!M || !M.hw) { ["#set-prev", "#set-next", "#set-pick"].forEach((s) => ($(s).disabled = true)); return; }
     const all = M.hw.slice();
     const k = all.findIndex((h) => h.id === HW.id);
@@ -410,10 +435,19 @@
       return `<optgroup label="Ch. ${c}${C ? " · " + esc(C.title) : ""}">${all.filter((h) => h.ch === c).map((h) =>
         `<option value="${esc(href(h))}"${h.id === HW.id ? " selected" : ""}>HW ${esc(h.sec)} · ${esc(h.title)} (${h.problems})</option>`).join("")}</optgroup>`;
     }).join("");
-    pick.addEventListener("change", () => { location.href = pick.value; });
+    if (k < 0) pick.insertAdjacentHTML("afterbegin", `<option value="" selected disabled>${esc(HW.title)}</option>`);
+    pick.addEventListener("change", () => { const h = all.find((x) => href(x) === pick.value); if (h) goSet(h); else location.href = pick.value; });
     // section tiles: every set in this page's chapter
-    const me = all[k];
-    if (me) {
+    const me = HW.sections ? null : all[k];
+    if (me && tiles.dataset.ch === String(me.ch)) {
+      // same chapter as the strip already shows: just move the highlight (the strip is never rebuilt)
+      [...tiles.querySelectorAll(".sec-tile")].forEach((t) => {
+        const here = t.dataset.id === HW.id;
+        t.classList.toggle("on", here);
+        if (here) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+      });
+      refreshTiles();
+    } else if (me) {
       const C = CHS.find((x) => x.ch === me.ch);
       const mine = all.filter((h) => h.ch === me.ch);
       tiles.innerHTML = `<div class="sec-tiles-in">
@@ -427,26 +461,73 @@
             <span class="mk"></span><span class="meta"><span class="np">${h.problems} problems</span></span>
             <span class="bar"><i class="ok"></i><i class="rv"></i></span></a>`;
         }).join("")}</div></div>`;
+      tiles.dataset.ch = String(me.ch);
       tiles.hidden = false;
       refreshTiles();
       setHeaderH();
-      const on = $(".sec-tile.on", tiles);
-      if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
     }
+    const onTile = $(".sec-tile.on", tiles), grid = $(".sec-grid", tiles);
+    if (onTile && grid && grid.scrollWidth > grid.clientWidth) grid.scrollLeft = onTile.offsetLeft - (grid.clientWidth - onTile.offsetWidth) / 2;
     const sp = $("#set-prev"), sn = $("#set-next");
     sp.disabled = !prevSet; sn.disabled = !nextSet;
-    if (prevSet) { sp.title = `Previous set: HW ${prevSet.sec} · ${prevSet.title}  [`; sp.onclick = () => (location.href = href(prevSet)); }
+    if (prevSet) { sp.title = `Previous set: HW ${prevSet.sec} · ${prevSet.title}  [`; sp.onclick = () => goSet(prevSet); }
     if (nextSet) {
-      sn.title = `Next set: HW ${nextSet.sec} · ${nextSet.title}  ]`; sn.onclick = () => (location.href = href(nextSet));
+      sn.title = `Next set: HW ${nextSet.sec} · ${nextSet.title}  ]`; sn.onclick = () => goSet(nextSet);
       const e = $("#end-next"); e.href = href(nextSet); e.textContent = `End of set → HW ${nextSet.sec}`;
+      e.onclick = (ev) => { if (plainClick(ev)) { ev.preventDefault(); goSet(nextSet); } };
     }
     updateSide();
   }
   // chapters.js (titles) then manifest.js (sets); either may be missing when a page is opened on its own
-  loadScript(root + "assets/js/chapters.js", () => loadScript(root + "assets/js/manifest.js", wireSets));
+  // ---------------- section tiles for a page with its own sections (HW.sections) ----------------
+  function sectionOf(n) { return (HW.sections || []).find((s) => n >= s.first && n <= s.last); }
+  function buildSectionTiles() {
+    const S = HW.sections;
+    tiles.innerHTML = `<div class="sec-tiles-in">
+      <div class="sec-tiles-head"><span class="kick">${esc(HW.kicker || HW.sec)}</span><span class="ttl">${esc(HW.title)}</span>
+        <span class="cnt">${S.length} sections · ${HW.problems.length} problems</span></div>
+      <div class="sec-grid" style="--n:${S.length}">${S.map((s) => `<a class="sec-tile sec-topic" href="#p${s.first}" data-go="${s.first}" data-sec="${s.n}"
+          title="${esc(s.title)} (Stewart ${esc(s.secs)}) · Problems ${s.first}–${s.last}">
+          <span class="num">${s.n}</span><span class="name">${esc(s.title)}</span>
+          <span class="mk"></span><span class="meta"><span class="np">${s.last > s.first ? "P" + s.first + "–" + s.last : "P" + s.first}</span><span>§${esc(s.secs.replace(/ & /g, "/"))}</span></span>
+          <span class="bar"><i class="ok"></i><i class="rv"></i></span></a>`).join("")}</div></div>`;
+    tiles.dataset.ch = "page:" + HW.id;
+    tiles.hidden = false;
+    setHeaderH();
+  }
+  function refreshSectionTiles() {
+    const cs = sectionOf(cur);
+    [...tiles.querySelectorAll(".sec-topic")].forEach((t) => {
+      const s = HW.sections.find((x) => String(x.n) === t.dataset.sec), n = s.last - s.first + 1;
+      let ok = 0, rv = 0;
+      for (let i = s.first; i <= s.last; i++) { if (st.marks[i] === "ok") ok++; else if (st.marks[i] === "review") rv++; }
+      t.querySelector(".ok").style.width = (100 * ok) / n + "%";
+      t.querySelector(".rv").style.width = (100 * rv) / n + "%";
+      t.querySelector(".mk").textContent = ok || rv ? `${ok} ✓${rv ? ` · ${rv} ↻` : ""}` : "";
+      t.classList.toggle("done", ok === n);
+      const here = cs && cs.n === s.n;
+      t.classList.toggle("on", !!here);
+      if (here) t.setAttribute("aria-current", "true"); else t.removeAttribute("aria-current");
+    });
+  }
+  if (HW.sections) {
+    buildSectionTiles();
+    on(tiles, "click", (ev) => {
+      const t = ev.target.closest(".sec-topic");
+      if (!t || !plainClick(ev)) return;
+      ev.preventDefault();
+      go(Number(t.dataset.go), true);
+    });
+  }
+
+  if (window.MANIFEST) wireSets();               // already loaded by an earlier mount
+  else loadScript(root + "assets/js/chapters.js", () => loadScript(root + "assets/js/manifest.js", wireSets));
 
   // ---------------- notes.js ----------------
-  loadScript("notes.js", (ok) => {
+  delete window.HW_NOTES;                        // a previous set's notes must not leak into this one
+  loadScript("notes.js", (ok, el) => {
+    if (el) el.remove();
+    if (dead) return;
     const N = window.HW_NOTES;
     if (ok && N && N.notes) {
       if (N.id && N.id !== HW.id) console.warn(`notes.js is for ${N.id}, this page is ${HW.id}; ignoring it`);
@@ -505,7 +586,7 @@ ${keys.map((k) => `    ${JSON.stringify(k)}: ${lit(merged[k])},`).join("\n")}
   }
 
   // ---------------- keyboard ----------------
-  document.addEventListener("keydown", (ev) => {
+  on(document, "keydown", (ev) => {
     const t = ev.target;
     if (t && t.tagName === "TEXTAREA") {
       if (ev.key === "Escape") { editing = null; render(byN[t.closest(".prob").id.slice(1)] || HW.problems[0]); updateSide(); }
@@ -536,10 +617,60 @@ ${keys.map((k) => `    ${JSON.stringify(k)}: ${lit(merged[k])},`).join("\n")}
     if (st.filter === "review") { st.filter = "all"; save(); applyFilter(); }
     requestAnimationFrame(() => { if (ui.view === "list") { pinned = cur; cards[m[1]].scrollIntoView({ block: "start" }); } cards[m[1]].classList.add("flash"); });
   }
-})();
+  // Chapter label on the home button: pages live in ch<N>/..., and "Home" leads back to that chapter's hub.
+  const chm = location.pathname.match(/\/ch(\d+)\//), hb = $(".home-btn");
+  if (chm && hb && hb.lastChild && hb.lastChild.nodeType === 3) hb.lastChild.textContent = " Ch. " + chm[1];
 
-// Chapter label on the home button: pages live in ch<N>/..., and "Home" leads back to that chapter's hub.
-(function () {
-  const m = location.pathname.match(/\/ch(\d+)\//), hb = document.querySelector(".home-btn");
-  if (m && hb && hb.lastChild && hb.lastChild.nodeType === 3) hb.lastChild.textContent = " Ch. " + m[1];
+  return { id: HW.id, destroy() { dead = true; offs.forEach(([t, e, f, o]) => t.removeEventListener(e, f, o)); } };
+  }   // end mount
+
+  // ---------------- switching sets in place ----------------
+  const plainClick = (ev) => ev.button === 0 && !(ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.altKey);
+  const setUrl = (h) => new URL(`${ROOT}${h.dir}/${h.href}`, location.href);
+  // Load h's data.js, point the URL at h (relative img/ and notes.js then resolve there), re-mount below the tiles.
+  function goSet(h, opts) {
+    opts = opts || {};
+    if (!h) return;
+    if (current && h.id === current.id && !opts.force) { window.scrollTo(0, 0); return; }
+    const url = setUrl(h), token = ++switching;
+    document.documentElement.classList.add("hw-switching");
+    const prevHW = window.HW;
+    delete window.HW;
+    loadScript(new URL("data.js", url).href, (ok, el) => {
+      if (el) el.remove();
+      if (token !== switching) return;           // a later switch took over
+      const next = window.HW;
+      if (!ok || !next || next.id !== h.id) { window.HW = prevHW; location.href = url.href; return; }
+      if (opts.push !== false) {
+        try { history.pushState({ hwId: h.id }, "", url.pathname + url.search + (opts.hash || "")); }
+        catch (e) { location.href = url.href; return; }
+      }
+      if (current) current.destroy();
+      $(".hw-top").replaceWith(PRISTINE.top.cloneNode(true));
+      $("main.hw-layout").replaceWith(PRISTINE.main.cloneNode(true));
+      window.scrollTo(0, 0);
+      current = mount(next);
+      document.documentElement.classList.remove("hw-switching");
+    });
+  }
+  // tile clicks switch in place (Ctrl / Shift / middle click still open a new tab or window)
+  tiles.addEventListener("click", (ev) => {
+    const t = ev.target.closest(".sec-tile");
+    if (!t || !plainClick(ev) || !window.MANIFEST) return;
+    const h = window.MANIFEST.hw.find((x) => x.id === t.dataset.id);
+    if (!h) return;
+    ev.preventDefault();
+    goSet(h);
+  });
+  // Back / Forward between sets
+  window.addEventListener("popstate", () => {
+    const M = window.MANIFEST;
+    const h = M && M.hw.find((x) => setUrl(x).pathname === location.pathname);
+    if (!h) { location.reload(); return; }
+    if (current && h.id === current.id) return;  // only the #pN hash changed
+    goSet(h, { push: false });
+  });
+  try { history.replaceState(Object.assign({}, history.state, { hwId: window.HW.id }), ""); } catch (e) {}
+
+  current = mount(window.HW);
 })();

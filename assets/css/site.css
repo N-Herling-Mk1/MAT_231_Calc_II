@@ -422,3 +422,11 @@ table.tbl th { background: #f1f7f9; }
 .sec-tile.done:not(.on) { border-color: var(--green); }
 .sec-tile.done:not(.on) .num { color: var(--green-ink); }
 @media (max-width: 700px) { .sec-grid { grid-template-columns: repeat(var(--n, 6), minmax(112px, 1fr)); } .sec-tile { min-height: 80px; } .sec-tile .num { font-size: 22px; } .sec-tile .name { font-size: 12.5px; } }
+/* while the next set's data.js loads (in-place switch), dim the outgoing set */
+.hw-switching main.hw-layout { opacity: .45; transition: opacity .12s; pointer-events: none; }
+.hw-switching .sec-tiles { cursor: progress; }
+/* Final Exam Review page: section banner at the first problem of each review section */
+.rev-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 10px; padding: 6px 12px;
+  background: var(--cyan-ink); color: #fff; font-family: var(--display); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+.rev-sec span { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: none; opacity: .85; }
+.rev-sec-intro { margin: 0 0 10px; color: var(--ink-2); font-style: italic; }
