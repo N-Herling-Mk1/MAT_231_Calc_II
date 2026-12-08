@@ -290,6 +290,54 @@ window.MANIFEST = {
    ]
   },
   {
+   "ch": 8,
+   "dir": "ch8",
+   "id": "mat231-hw-8-1",
+   "kind": "hw",
+   "sec": "8.1",
+   "title": "Arc Length",
+   "href": "hw/hw-8-1/index.html",
+   "data": "hw/hw-8-1/data.js",
+   "deck": null,
+   "quiz": null,
+   "problems": 11,
+   "slots": 11,
+   "topics": [
+    "arc-length",
+    "perfect-square",
+    "trig",
+    "logarithm",
+    "setup",
+    "trig-substitution",
+    "power-function",
+    "circle"
+   ]
+  },
+  {
+   "ch": 8,
+   "dir": "ch8",
+   "id": "mat231-hw-8-3",
+   "kind": "hw",
+   "sec": "8.3",
+   "title": "Centroids (Physics and Engineering)",
+   "href": "hw/hw-8-3/index.html",
+   "data": "hw/hw-8-3/data.js",
+   "deck": null,
+   "quiz": null,
+   "problems": 9,
+   "slots": 11,
+   "topics": [
+    "centroid",
+    "integration-by-parts",
+    "parabola",
+    "sketch-region",
+    "trig",
+    "half-angle",
+    "duplicate",
+    "polynomial"
+   ]
+  },
+  {
    "ch": 11,
    "dir": "ch11",
    "id": "mat231-hw-11-1",
