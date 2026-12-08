@@ -13,7 +13,7 @@
 
 Static study site for MAT 231 (Calculus II, Pima CC, Fall 2026). It is organized by chapter: the home page lists the chapters, and each chapter has its own hub with the lecture slides as handed out, a quiz built from every deck, problem sets with worked solutions, the WebAssign homework with **blind / answers / work** views, and a search page that finds problems, quiz questions and slide pages by keyword or tag. It is plain HTML, CSS and JavaScript with no build step, and it works opened straight from disk (`file://`) or served by GitHub Pages. The theme is TRON light: a white field, Orbitron and Share Tech Mono type, and cyan, violet, green and amber accents.
 
-The course covers Stewart Chapters 6, 7, 8, 10 and 11; each has a button in the top bar. Chapter 11 (Sequences & Series) is loaded: 9 slide decks, 1 problem set, 2 handouts, 2 class quizzes, 9 homework sets (131 problems), and 12 quizzes (232 questions). Chapter 6 (Applications of Integration) has its homework: 5 sets, 6.1–6.5 (66 problems). Chapter 7 (Techniques of Integration) has its homework: 7 sets, 7.1–7.5, 7.7, 7.8 (126 problems; 7.6 was not assigned). Chapter 8 (Further Applications of Integration) has homework for 8.1 and 8.3 (20 problems). Chapter 10 has its hub page and textbook section list in place and fills in as the course covers it.
+The course covers Stewart Chapters 6, 7, 8, 10 and 11; each has a button in the top bar. Chapter 11 (Sequences & Series) is loaded: 9 slide decks, 1 problem set, 2 handouts, 2 class quizzes, 9 homework sets (131 problems), and 12 quizzes (232 questions). Chapter 6 (Applications of Integration) has its homework: 5 sets, 6.1–6.5 (66 problems). Chapter 7 (Techniques of Integration) has its homework: 7 sets, 7.1–7.5, 7.7, 7.8 (126 problems; 7.6 was not assigned). Chapter 8 (Further Applications of Integration) has homework for 8.1 and 8.3 (20 problems). Chapter 10 (Parametric Equations & Polar Coordinates) has homework for 10.1–10.4 (41 problems). Every course chapter now has its homework; slides and quizzes beyond Ch. 11 fill in as they come.
 
 Chapter numbers follow the course and WebAssign (Early Transcendentals): Ch. 6 is Applications of Integration. The outline was transcribed from the edition where that chapter is Ch. 5, so `chapters.js` maps it with `book: 5` and the hubs show its sections as 6.1–6.5. The **Outline** button opens the textbook's full chapter / section list (Stewart, *Calculus*, 9th ed.) with page numbers, the course chapters highlighted and linked.
 
@@ -41,7 +41,8 @@ ch7/                        Chapter 7 — Techniques of Integration (homework so
                             pN_fig.png clean figure: option graphs badged 1–4 or labeled A–D, given figures cropped)
 ch8/                        Chapter 8 — Further Applications of Integration (homework 8.1, 8.3 so far)
   hw/hw-8-N/                same layout as ch6 / ch7
-ch10/                       hub page for the course chapter not loaded yet
+ch10/                       Chapter 10 — Parametric Equations & Polar Coordinates (homework 10.1–10.4)
+  hw/hw-10-N/               same layout as ch6 / ch7 (10.3 #1 has three figure rows: p1_fig_a/b/c.png)
 ch11/                       Chapter 11 — Sequences & Series
   index.html                chapter hub: four columns (slide quizzes | slides | homework | review, problem sets & handouts)
   slides/                   the instructor's PDFs, as is (11.8 and 11.9 also have *_answers.pdf), plus problem sets
@@ -107,7 +108,7 @@ Tags are added by hand: `tags: [...]` on every homework problem and quiz questio
 
 ## Adding a chapter
 
-Chapters 6, 7, 8 and 10 are already registered and have hub pages, so for those skip steps 1–2 and start at step 3 (folder `ch10/`). Ch. 6, 7 and 8 already have homework (Ch. 8: 8.1 and 8.3).
+Chapters 6, 7, 8 and 10 are already registered and have hub pages, so for those skip steps 1–2 and start at step 3. All four already have homework (Ch. 7: no 7.6; Ch. 8: 8.1 and 8.3 only; Ch. 10: 10.1–10.4).
 
 1. **Register it:** add `{ ch: 12, dir: "ch12", title: "…", sections: "…", exam: "…", blurb: "…" }` to `CHAPTERS` in `assets/js/chapters.js`.
 2. **Hub page:** make `ch12/` and copy `tools/chapter_page_template.html` to `ch12/index.html`, changing `data-ch="11"` to `data-ch="12"`.
