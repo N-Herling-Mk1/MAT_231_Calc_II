@@ -13,7 +13,7 @@
 
 Static study site for MAT 231 (Calculus II, Pima CC, Fall 2026). It is organized by chapter: the home page lists the chapters, and each chapter has its own hub with the lecture slides as handed out, a quiz built from every deck, problem sets with worked solutions, the WebAssign homework with **blind / answers / work** views, and a search page that finds problems, quiz questions and slide pages by keyword or tag. It is plain HTML, CSS and JavaScript with no build step, and it works opened straight from disk (`file://`) or served by GitHub Pages. The theme is TRON light: a white field, Orbitron and Share Tech Mono type, and cyan, violet, green and amber accents.
 
-The course covers Stewart Chapters 6, 7, 8, 10 and 11; each has a button in the top bar. Chapter 11 (Sequences & Series) is loaded: 9 slide decks, 1 problem set, 2 handouts, 2 class quizzes, 9 homework sets (131 problems), and 12 quizzes (232 questions). Chapter 6 (Applications of Integration) has its homework: 5 sets, 6.1–6.5 (66 problems). Chapters 7, 8 and 10 have their hub pages and textbook section lists in place and fill in as the course covers them.
+The course covers Stewart Chapters 6, 7, 8, 10 and 11; each has a button in the top bar. Chapter 11 (Sequences & Series) is loaded: 9 slide decks, 1 problem set, 2 handouts, 2 class quizzes, 9 homework sets (131 problems), and 12 quizzes (232 questions). Chapter 6 (Applications of Integration) has its homework: 5 sets, 6.1–6.5 (66 problems). Chapter 7 (Techniques of Integration) has its homework: 7 sets, 7.1–7.5, 7.7, 7.8 (126 problems; 7.6 was not assigned). Chapters 8 and 10 have their hub pages and textbook section lists in place and fill in as the course covers them.
 
 Chapter numbers follow the course and WebAssign (Early Transcendentals): Ch. 6 is Applications of Integration. The outline was transcribed from the edition where that chapter is Ch. 5, so `chapters.js` maps it with `book: 5` and the hubs show its sections as 6.1–6.5. The **Outline** button opens the textbook's full chapter / section list (Stewart, *Calculus*, 9th ed.) with page numbers, the course chapters highlighted and linked.
 
@@ -35,7 +35,11 @@ ch6/                        Chapter 6 — Applications of Integration (homework 
   index.html                chapter hub (same page as ch11/index.html, data-ch differs)
   hw/hw-6-N/                6.1–6.5: index.html + data.js + notes.js + img/ (pN_.png = WebAssign screenshot,
                             pN_fig.png = clean figure: option graphs numbered 1–4, selections and feedback removed)
-ch7/ ch8/ ch10/             hub pages for the course chapters not loaded yet
+ch7/                        Chapter 7 — Techniques of Integration (homework so far)
+  index.html                chapter hub
+  hw/hw-7-N/                7.1–7.5, 7.7, 7.8: same layout as ch6 (pN_.png screenshot, pN_a/b/c.png for multi-shot problems,
+                            pN_fig.png clean figure: option graphs badged 1–4 or labeled A–D, given figures cropped)
+ch8/ ch10/                  hub pages for the course chapters not loaded yet
 ch11/                       Chapter 11 — Sequences & Series
   index.html                chapter hub: four columns (slide quizzes | slides | homework | review, problem sets & handouts)
   slides/                   the instructor's PDFs, as is (11.8 and 11.9 also have *_answers.pdf), plus problem sets
@@ -101,7 +105,7 @@ Tags are added by hand: `tags: [...]` on every homework problem and quiz questio
 
 ## Adding a chapter
 
-Chapters 6, 7, 8 and 10 are already registered and have hub pages, so for those skip steps 1–2 and start at step 3 (folder `ch7/` etc.). Ch. 6 already has its homework.
+Chapters 6, 7, 8 and 10 are already registered and have hub pages, so for those skip steps 1–2 and start at step 3 (folder `ch8/` etc.). Ch. 6 and Ch. 7 already have their homework.
 
 1. **Register it:** add `{ ch: 12, dir: "ch12", title: "…", sections: "…", exam: "…", blurb: "…" }` to `CHAPTERS` in `assets/js/chapters.js`.
 2. **Hub page:** make `ch12/` and copy `tools/chapter_page_template.html` to `ch12/index.html`, changing `data-ch="11"` to `data-ch="12"`.
