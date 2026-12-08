@@ -7,6 +7,10 @@
  * kept in localStorage per set, with a filter to show only the problems marked Review.
  * Deep link: page.html#p12 jumps to problem 12.
  *
+ * Section tiles (above the top bar, built here from assets/js/manifest.js): one large tile per homework set in this
+ *   page's chapter — section number, title, problem count, and a got-it / review bar read from that set's saved marks.
+ *   The current set is highlighted. The strip scrolls away; the top bar below it stays pinned.
+ *
  * Navigation bar (second row of the top bar, built here, so every set gets it without editing its index.html):
  *   ◀ set ▶ + a picker of every homework set in every chapter (from assets/js/manifest.js)
  *   ◀ Problem 3 / 15 ▶, and a List / One switch (One = one problem on screen at a time)
@@ -123,6 +127,12 @@
     </span>
     <span class="keys" title="← → problem · [ ] set · o List/One · b a w mode · n notes · e edit note">keys: ← → [ ] o b a w n e</span>`;
   $(".hw-top").appendChild(nav);
+  // section tiles for this chapter (filled in by wireSets once manifest.js has loaded)
+  const tiles = document.createElement("nav");
+  tiles.className = "sec-tiles";
+  tiles.setAttribute("aria-label", "Homework sections in this chapter");
+  tiles.hidden = true;
+  document.body.insertBefore(tiles, $(".hw-top"));
   const setHeaderH = () => { const t = $(".hw-top"); document.documentElement.style.setProperty("--hw-top-h", (getComputedStyle(t).position === "sticky" ? t.offsetHeight : 0) + "px"); };
   setHeaderH();
   window.addEventListener("resize", setHeaderH);
@@ -269,6 +279,7 @@
     });
     const n = HW.problems.length;
     $("#prog-text").textContent = `${ok} got it · ${rv} review · ${n - ok - rv} open`;
+    refreshTiles();
     $("#bar-ok").style.width = (100 * ok) / n + "%";
     $("#bar-rv").style.width = (100 * rv) / n + "%";
     [...seg.children].forEach((b) => b.classList.toggle("on", b.dataset.mode === st.mode && !Object.keys(st.per).length));
@@ -366,6 +377,22 @@
     });
   }, { passive: true });
 
+  // got-it / review counts on each section tile, from each set's saved marks (this set: live state)
+  function refreshTiles() {
+    if (tiles.hidden) return;
+    [...tiles.querySelectorAll(".sec-tile")].forEach((t) => {
+      let marks = {};
+      if (t.dataset.id === HW.id) marks = st.marks;
+      else { try { const s = JSON.parse(localStorage.getItem("hw-state:" + t.dataset.id)); if (s && s.marks) marks = s.marks; } catch (e) {} }
+      const v = Object.values(marks), ok = v.filter((m) => m === "ok").length, rv = v.filter((m) => m === "review").length;
+      const n = Number(t.dataset.n) || 1;
+      t.querySelector(".ok").style.width = (100 * ok) / n + "%";
+      t.querySelector(".rv").style.width = (100 * rv) / n + "%";
+      t.querySelector(".mk").textContent = ok || rv ? `${ok} ✓${rv ? ` · ${rv} ↻` : ""}` : "";
+      t.classList.toggle("done", ok === n);
+    });
+  }
+
   // ---------------- homework sets (manifest) ----------------
   let prevSet = null, nextSet = null;
   function wireSets() {
@@ -384,6 +411,28 @@
         `<option value="${esc(href(h))}"${h.id === HW.id ? " selected" : ""}>HW ${esc(h.sec)} · ${esc(h.title)} (${h.problems})</option>`).join("")}</optgroup>`;
     }).join("");
     pick.addEventListener("change", () => { location.href = pick.value; });
+    // section tiles: every set in this page's chapter
+    const me = all[k];
+    if (me) {
+      const C = CHS.find((x) => x.ch === me.ch);
+      const mine = all.filter((h) => h.ch === me.ch);
+      tiles.innerHTML = `<div class="sec-tiles-in">
+        <div class="sec-tiles-head"><span class="kick">Ch. ${me.ch} · Homework</span>${C ? `<span class="ttl">${esc(C.title)}</span>` : ""}
+          <span class="cnt">${mine.length} section${mine.length === 1 ? "" : "s"} · ${mine.reduce((t, h) => t + (h.problems || 0), 0)} problems</span></div>
+        <div class="sec-grid" style="--n:${mine.length}">${mine.map((h) => {
+          const here = h.id === HW.id;
+          return `<a class="sec-tile${here ? " on" : ""}" href="${esc(href(h))}" data-id="${esc(h.id)}" data-n="${h.problems || 0}"${here ? ' aria-current="page"' : ""}
+            title="HW ${esc(h.sec)} · ${esc(h.title)} (${h.problems} problems)">
+            <span class="num">${esc(h.sec)}</span><span class="name">${esc(h.title)}</span>
+            <span class="mk"></span><span class="meta"><span class="np">${h.problems} problems</span></span>
+            <span class="bar"><i class="ok"></i><i class="rv"></i></span></a>`;
+        }).join("")}</div></div>`;
+      tiles.hidden = false;
+      refreshTiles();
+      setHeaderH();
+      const on = $(".sec-tile.on", tiles);
+      if (on && on.scrollIntoView) on.scrollIntoView({ block: "nearest", inline: "center" });
+    }
     const sp = $("#set-prev"), sn = $("#set-next");
     sp.disabled = !prevSet; sn.disabled = !nextSet;
     if (prevSet) { sp.title = `Previous set: HW ${prevSet.sec} · ${prevSet.title}  [`; sp.onclick = () => (location.href = href(prevSet)); }

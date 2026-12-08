@@ -47,7 +47,7 @@ ch11/                       Chapter 11 — Sequences & Series
   index.html                chapter hub: four columns (slide quizzes | slides | homework | review, problem sets & handouts)
   slides/                   the instructor's PDFs, as is (11.8 and 11.9 also have *_answers.pdf), plus problem sets
   slides/src/               LaTeX sources of the problem sets
-  hw/hw-11-N/               index.html (same page for every set) + data.js + img/ (original WebAssign screenshots); notes.js optional
+  hw/hw-11-N/               index.html (same page for every set) + data.js + notes.js (empty until you add notes) + img/ (original WebAssign screenshots)
   quizzes/quiz-11-N/        one quiz per deck: index.html + data.js
   quizzes/quiz-tests-guide/ quiz from the "Which Convergence Test Should I Use?" handout
   quizzes/review-quiz-3-3/  practice version of class Quiz 3.3
@@ -86,6 +86,7 @@ A problem set is a PDF built from a deck: every problem from the slides with rep
 - Multiple-choice parts list all the options; the keyed option lights up when the part is shown.
 - **✓ Got it / ↻ Review** marks each problem; the side map colors them, and **Show Review only** filters the page down to the flagged ones. Marks are saved per set in `localStorage`.
 - `#p12` at the end of the URL jumps to problem 12 (the search page uses this).
+- **Section tiles** (above the top bar, built by the engine from `manifest.js`): one large tile per homework section in the page's chapter — section number, title, problem count, and a green/amber bar plus ✓ / ↻ counts from that set's Got it / Review marks. The current section is highlighted; the strip scrolls away while the top bar stays pinned. A fully got-it section gets a green outline.
 - **Navigation row** (second line of the top bar, built by the engine, so every set has it without editing its `index.html`): **◀ Set / Set ▶** and a picker of every homework set in every chapter (from `manifest.js`); **◀ Problem 3 · 3 / 15 ▶**; **List / One** — One shows a single problem at a time and, on the last problem, offers *End of set → next set*. The List / One choice is remembered across sets.
 - **Keys:** `←` `→` previous / next problem · `[` `]` previous / next set · `o` List / One · `b` `a` `w` Blind / Answers / Work for the current problem · `n` notes shown / hidden · `e` edit the current problem's note (`Ctrl+Enter` saves, `Esc` closes).
 - **Notes:** `✎ Note` on a problem opens an editor; text is plain text with `$…$` math, a blank line starts a new paragraph. Notes typed on the page are drafts kept in this browser (marked *draft*). **Export notes.js** (side panel) downloads `notes.js` — the file's notes plus your drafts — to save next to that set's `data.js` and commit; drafts that match the file are cleared on the next load. **Notes: shown / hidden** toggles them on every set. Format:
